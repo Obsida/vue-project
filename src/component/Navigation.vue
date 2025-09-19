@@ -18,10 +18,8 @@ const handleCabinetClick = () => {
   const userId = getCookie('userId');
   
   if (userId) {
-    // Если пользователь авторизован, переходим на страницу истории
-    window.location.href = '/History';
+    window.location.href = 'History';
   } else {
-    // Если не авторизован, открываем модальное окно
     emit('open-cabinet');
   }
 }

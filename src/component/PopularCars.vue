@@ -1,45 +1,85 @@
 <script setup lang="ts">
 import CardCars from './CardCars.vue';
-import { ref } from 'vue';
+import SearchForm from './SearchForm.vue';
+import { ref, onMounted } from 'vue';
 
 const selectedStatus = ref('Любые');
 const allCars = ref<any[]>([]);
 const filteredCars = ref<any[]>([]);
+const currentSearchParams = ref<any>(null);
 
 // Функция для загрузки данных
 function loadCars() {
-  fetch('http://localhost:5041/api/Auto')
+  fetch('http://localhost:5041/api/Auto/GetAuto')
     .then(response => response.json())
     .then(data => {
       allCars.value = data;
-      filteredCars.value = data;
-      
+      applyFilters();
     })
     .catch(error => {
       console.error('Ошибка загрузки:', error);
     });
 }
 
-// Функция фильтрации
-function filterCars() {
-  if (selectedStatus.value === 'Любые') {
-    filteredCars.value = allCars.value;
-  } else {
-    filteredCars.value = allCars.value.filter(
-      car => car.availability === selectedStatus.value,
-      console.log(allCars)
-    );
+function applyFilters() {
+  let result = [...allCars.value];
+  
+  // Фильтр по статусу
+  if (selectedStatus.value !== 'Любые') {
+    result = result.filter(car => car.availability === selectedStatus.value);
   }
+  
+  // Фильтр по поисковым параметрам
+  if (currentSearchParams.value) {
+    const params = currentSearchParams.value;
+    
+    // Фильтр по производителю (markName)
+    if (params.manufacturer && params.manufacturer !== 'Не выбрано') {
+      result = result.filter(car => car.markName === params.manufacturer);
+    }
+    
+    // Фильтр по марке (modelName)
+    if (params.brand && params.brand !== 'Не выбрано') {
+      result = result.filter(car => car.modelName === params.brand);
+    }
+    
+    // Фильтр по году выпуска
+    if (params.yearFrom) {
+      result = result.filter(car => car.year >= params.yearFrom);
+    }
+    
+    if (params.yearTo) {
+      result = result.filter(car => car.year <= params.yearTo);
+    }
+  }
+  
+  filteredCars.value = result;
+}
+
+function filterCars() {
+  applyFilters();
+}
+
+// Обработчик поиска из SearchForm
+function handleSearch(searchParams: any) {
+  currentSearchParams.value = searchParams;
+  applyFilters();
 }
 
 // Загружаем данные при монтировании
-loadCars();
+onMounted(() => {
+  loadCars();
+});
 </script>
 
 <template>
   <section class="popular-cars">
     <h2 class="section-title">Популярные автомобили</h2>
 
+    <!-- Форма поиска -->
+    <SearchForm @search="handleSearch" />
+
+    <!-- Фильтры по статусу -->
     <div class="filters">
       <label>
         <input
@@ -74,6 +114,10 @@ loadCars();
         <span class="radio-custom"></span>
         Под заказ
       </label>
+    </div>
+
+    <div class="filter-info">
+      <span>Найдено автомобилей: <strong>{{ filteredCars.length }}</strong></span>
     </div>
 
     <CardCars :cars="filteredCars" />
@@ -141,5 +185,15 @@ loadCars();
   font-size: 2rem;
   margin-bottom: 20px;
   color: #333;
+}
+
+.filter-info {
+  margin: 10px 0;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.filter-info span {
+  color: #e74c3c;
 }
 </style>

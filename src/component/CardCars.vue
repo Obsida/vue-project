@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineProps } from 'vue';
+import { defineProps, defineEmits } from 'vue';
 
 interface Auto {
   id: number;
@@ -18,6 +18,58 @@ interface Auto {
 const props = defineProps<{
   cars: Auto[];
 }>();
+
+const emit = defineEmits(['open-cabinet', 'order-created']);
+
+function getCookie(name: string): string | null {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) {
+    return parts.pop()?.split(';').shift() || null;
+  }
+  return null;
+}
+
+
+
+const handleOrderClick = async (carId: number) => {
+  const userId = getCookie('userId');
+  
+  if (!userId) {
+    emit('open-cabinet');
+    return;
+  }
+
+  try {
+    // Отправляем запрос на создание заказа
+    const response = await fetch('http://localhost:5041/Api/Order/OrderCreate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        idAuto: carId,
+        idUser: parseInt(userId)
+      })
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      if (result) {
+        // Уведомляем родительский компонент об успешном заказе
+        emit('order-created', carId);
+        alert('Заказ успешно создан!');
+      } else {
+        alert('Ошибка при создании заказа');
+      }
+    } else {
+      alert('Ошибка при создании заказа');
+    }
+  } catch (error) {
+    console.error('Ошибка:', error);
+    alert('Произошла ошибка при создании заказа');
+  }
+}
 </script>
 
 <template>
@@ -49,11 +101,30 @@ const props = defineProps<{
       >
         {{ car.availability }}
       </div>
+      <button class="order-btn" @click="handleOrderClick(car.id)">Заказать</button>
     </div>
   </div>
 </template>
 
+
 <style scoped>
+.order-btn{
+  cursor: pointer;
+  padding: 5px 10px;
+  border: black;
+  border-radius: 20px;
+  color: #eee;
+  font-size: 0.85rem;
+  margin-top: 20px;
+  width: 8vw;
+  height: 4vh;
+  text-align: center;
+  background-color: rgb(255, 77, 77);
+}
+.order-btn:hover {
+  background-color: #cc0000; 
+}
+
 .car-item {
   display: flex;
   border: 1px solid #eee;

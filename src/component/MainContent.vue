@@ -8,7 +8,6 @@ import PopularCars from './PopularCars.vue';
   <main class="content">
     <Contact />
     <h1 class="section-title">Каталог техники</h1>
-    <SearchForm />
     <PopularCars />
   </main>
 </template>
